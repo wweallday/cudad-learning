@@ -4,6 +4,8 @@ aliases: []
 tags: []
 ---
 
+[[cuda-course/05_Writing_your_First_Kernels/01 CUDA Basics/README.md]]
+
 
 ## Path of the Program
 
@@ -56,6 +58,41 @@ If CPU code wants to run a `__device__` function, it launches a `__global__` ker
 - `blockIdx` ⇒ index of the block in the grid
 - `blockDim` ⇒ number of threads in a block
 - `threadIdx` ⇒ index of the thread in the block
+## Threads
+* each thread has its own memory (registers) and private to the thread
+## Warps
 
+* CUDA borrows the word "warp" for a group of threads that run together (32 threads on NVIDIA GPUs).
+* Each warp lives inside a block and runs its threads in lockstep.
+* Instructions are issued to the warp, which then tells all 32 threads what to do. Threads don't fetch instructions individually.
+* Keep this in mind: when threads in a warp take different branches, the warp runs each branch one after another. Threads not on the current branch sit idle (masked off) during that step. 
+```
+if (a == x)
+    do k      // threads where a == x do this; the rest wait
+else
+    do l      // threads where a != x do this; the rest wait
+```
+    * but dont need to care too much it already been taken care of until some shit is slow and you need to dive deep
+
+# [[cuda-course/05_Writing_your_First_Kernels/01 CUDA Basics/Basics of Basics|BASIC THUGANOMICS]]
+
+## CUDA Thread index
+In CUDA, Each thread has a unique identifier that can be used to determine its position within the grid and block. The following variables are commonly used for this purpose:
+
+1. **`threadIdx`**:  
+   - A 3-component vector (`threadIdx.x`, `threadIdx.y`, `threadIdx.z`) that gives the thread's position within its block.
+   - Example: If you have a 1D block of 256 threads, `threadIdx.x` ranges from `0` to `255`.
+
+2. **`blockDim`**:  
+   - A 3-component vector (`blockDim.x`, `blockDim.y`, `blockDim.z`) that specifies the dimensions of the block.
+   - Example: If your block is 256 threads in the x-direction, `blockDim.x` is `256`.
+
+3. **`blockIdx`**:  
+   - A 3-component vector (`blockIdx.x`, `blockIdx.y`, `blockIdx.z`) that gives the block's position within the grid.
+   - Example: If you have a 1D grid of 10 blocks, `blockIdx.x` ranges from `0` to `9`.
+
+4. **`gridDim`**:  
+   - A 3-component vector (`gridDim.x`, `gridDim.y`, `gridDim.z`) that specifies the dimensions of the grid.
+   - Example: If your grid has 10 blocks in the x-direction, `gridDim.x` is `10`.
 
 
