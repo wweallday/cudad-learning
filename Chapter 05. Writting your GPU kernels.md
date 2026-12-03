@@ -95,4 +95,43 @@ In CUDA, Each thread has a unique identifier that can be used to determine its p
    - A 3-component vector (`gridDim.x`, `gridDim.y`, `gridDim.z`) that specifies the dimensions of the grid.
    - Example: If your grid has 10 blocks in the x-direction, `gridDim.x` is `10`.
 
+## Kernel Launch Parameters
 
+* `dim3` a 3D vector
+```cpp
+dim3 gridDim(4, 4, 1); // 4 blocks in x, 4 block in y, 1 block in z
+```
+
+* other int type specify 1D vector
+```cpp
+int gridDim = 16; // 16 blocks
+int blockDim = 32; // 32 threads per block
+<<<gridDim, blockDim>>>
+// these aren't dim3 types but they are still valid if the indexing scheme is 1D
+```
+
+- The execution configuration (of a global function call) is specified by inserting an expression of the form `<<<gridDim, blockDim, Ns, S>>>`, where:
+
+  - Dg (dim3) specifies the dimension and size of the grid.
+  - Db (dim3) specifies the dimension and size of each block
+  - Ns (size_t) specifies the number of bytes in shared memory that is dynamically allocated per block for this call in addition to the statically allocated memory. (typically omitted)
+  - S (cudaStream_t) specifies the associated stream, is an optional parameter which defaults to 0.
+
+    * Right now just care about the Dg and Db
+
+## Thread Sync
+- `cudaDeviceSynchronize();` ⇒ wait until the next line of code to run. Called from your `int main() {}` or another non`__global__` function.
+* `__syncthreads()`
+* `__syncwarp()`
+--> same idea but smaller scale called inside the kernel
+
+## Thread Safety
+- when a piece of code is “thread-safe” it can be run by multiple threads at the same time
+  without leading to race conditions or other unexpected behaviour.
+
+- race conditions are where one thread starts the next task before another finishes.
+  * Example: many threads run counter = counter + 1 on the same variable. Some increments overwrite each other, so the final value is too small.
+* Fix for shared updates: use an atomic operation such as atomicAdd(&counter, 1). It makes each read-modify-write happen as one indivisible step, like a queue for that one memory location.
+* Fix for ordering: use __syncthreads() inside a kernel so every thread in the block waits at the same point before continuing, like a pass-by checkpoint.
+* Only synchronizes within a block: threads in different blocks can't be synchronized inside a kernel.
+* cudaDeviceSynchronize() is not a thread fix: it's a CPU wait for the GPU to finish, called from main. It orders the CPU and GPU, not the threads.
