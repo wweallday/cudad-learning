@@ -135,3 +135,11 @@ int blockDim = 32; // 32 threads per block
 * Fix for ordering: use __syncthreads() inside a kernel so every thread in the block waits at the same point before continuing, like a pass-by checkpoint.
 * Only synchronizes within a block: threads in different blocks can't be synchronized inside a kernel.
 * cudaDeviceSynchronize() is not a thread fix: it's a CPU wait for the GPU to finish, called from main. It orders the CPU and GPU, not the threads.
+```cuda
+// contents of 01_vector_add_v1.cu
+```
+* Structure: CPU use `for` loop vs GPU kernel one thread per element
+* Index:```int i = blockIdx.x * blockDim.x + threadIdx.x;``` loop counter (`i++`), `if (i<n)` guard the loops (end condition)
+* if want to do cpu vs gpu benchmark run some 'warmup' so the cuda run time can initializes (GPU clock ramp up, copy, etc) so gpu doesnt affect the cost
+* sizeof() is a operator
+* reductions (e.g summing d_c) need threads to combine result: shared memory plus `__synchtreads()` in a tree pattern, or multieple passes.
